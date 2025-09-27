@@ -1,0 +1,56 @@
+services:
+  # Frontend Service
+  frontend:
+    build: ./frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - api-gateway
+    networks:
+      - ecommerce-network
+
+  # API Gateway
+  api-gateway:
+    build: ./backend/api-gateway
+    ports:
+      - "3004:3004"
+    depends_on:
+      - user-service
+      - product-service
+      - order-service
+    networks:
+      - ecommerce-network
+
+  # User Service
+  user-service:
+    build: ./backend/user-service
+    ports:
+      - "3001:3001"
+    networks:
+      - ecommerce-network
+    environment:
+      - PORT=3001
+
+  # Product Service
+  product-service:
+    build: ./backend/product-service
+    ports:
+      - "3002:3002"
+    networks:
+      - ecommerce-network
+    environment:
+      - PORT=3002
+
+  # Order Service
+  order-service:
+    build: ./backend/order-service
+    ports:
+      - "3003:3003"
+    networks:
+      - ecommerce-network
+    environment:
+      - PORT=3003
+
+networks:
+  ecommerce-network:
+    driver: bridge

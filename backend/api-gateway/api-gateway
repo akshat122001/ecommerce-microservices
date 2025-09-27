@@ -1,0 +1,68 @@
+const express = require('express');
+const { createProxyMiddleware } = require('http-proxy-middleware');
+
+const app = express();
+const PORT = 3000;
+
+console.log('🚀 Starting API Gateway...');
+
+// Health check endpoint
+app.get('/health', (req, res) => {
+    res.status(200).json({ 
+        status: 'OK', 
+        service: 'API Gateway',
+        timestamp: new Date().toISOString()
+    });
+});
+
+// Enhanced Proxy middleware configuration with better logging
+app.use('/api/users', createProxyMiddleware({
+    target: 'http://localhost:3001',
+    changeOrigin: true,
+    pathRewrite: {
+        '^/api/users': '/',
+    },
+    logLevel: 'debug', // Enable debug logging
+    onProxyReq: (proxyReq, req, res) => {
+        console.log('🔀 Proxying to User Service:', req.originalUrl, '->', proxyReq.path);
+    },
+    onError: (err, req, res) => {
+        console.error('❌ User Service Proxy Error:', err.message);
+        res.status(503).json({ 
+            error: 'User Service unavailable',
+            message: err.message
+        });
+    },
+    onProxyRes: (proxyRes, req, res) => {
+        console.log('✅ User Service Response:', proxyRes.statusCode);
+    }
+}));
+
+app.use('/api/products', createProxyMiddleware({
+    target: 'http://localhost:3002',
+    changeOrigin: true,
+    pathRewrite: {
+        '^/api/products': '/',
+    },
+    onError: (err, req, res) => {
+        console.error('Product Service Proxy Error:', err);
+        res.status(500).json({ error: 'Proxy error' });
+    }
+}));
+
+app.use('/api/orders', createProxyMiddleware({
+    target: 'http://localhost:3003',
+    changeOrigin: true,
+    pathRewrite: {
+        '^/api/orders': '/',
+    },
+    onError: (err, req, res) => {
+        console.error('Order Service Proxy Error:', err);
+        res.status(500).json({ error: 'Proxy error' });
+    }
+}));
+
+// Start the server
+app.listen(PORT, '0.0.0.0', () => {
+    console.log(`✅ API Gateway running on port ${PORT}`);
+});
